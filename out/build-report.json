@@ -1,0 +1,70 @@
+{
+  "device": "chopin (Redmi Note 10 Pro, MT6891)",
+  "stock_lk_sha256": "abae072b56740da7babe55bbc1bd1822107c6b326a1d7fd278ad9ba771f04740",
+  "key": "/home/bxd/.t3/scratch/2026-12-27-github-276c2f54/chopin-pseudo-lock/keys/avb-test.pem",
+  "patches": {
+    "force_tee_green": {
+      "va": "0x48227610",
+      "from": "1a 68",
+      "to": "00 22"
+    },
+    "spoof_device_locked": {
+      "va": "0x482757ce",
+      "from": "03 3b",
+      "to": "01 23"
+    },
+    "force_green_state": {
+      "va": "0x48254250",
+      "from": "1b 68",
+      "to": "00 23"
+    },
+    "spoof_lock_state": {
+      "va": "0x482630d6",
+      "from": "3b bb",
+      "to": "00 bf"
+    },
+    "disable_vfy_policy": {
+      "pattern": "01 00 03 02",
+      "replacement": "00 00 00 00",
+      "hits": 17
+    },
+    "disable_vfy_policy_ro": {
+      "pattern": "00 00 00 00 00 00 00 00 03 00 03 00",
+      "replacement": "00 00 00 00 00 00 00 00 00 00 00 00",
+      "hits": 3
+    },
+    "oem_pubkey_table": {
+      "va": "0x483770c0",
+      "file_offset": "0x1772c0",
+      "bytes": 256,
+      "sha256": "4ffc881faafb2d1af7dd40cfba4ca90464b4f5689ef7f4ec3a0fe7b741440688",
+      "first32": "c6 55 51 dd 32 24 a2 e0 0e bc 7e fd bd a2 53 80 58 69 7e f5 4a 40 87 95 90 54 59 3d 55 ca ff 36"
+    }
+  },
+  "outputs": {
+    "lk_a_patched_override.img": {
+      "sha256": "2d8cc368358504f842d5da8c2cb77cf021c42a6ce433c0bfec66da86793ecaeb",
+      "size": 8388608,
+      "cert_bypass": "override",
+      "re_signed_partitions": [
+        "lk"
+      ]
+    },
+    "lk_a_patched_wrap.img": {
+      "sha256": "402b15cd161345660157e89ee100a0f2c5453d609ad017c11dfe3d6ef3d18dc3",
+      "size": 8388608,
+      "cert_bypass": "wrap",
+      "re_signed_partitions": [
+        "lk"
+      ]
+    },
+    "vbmeta_a_new.img": {
+      "sha256": "c6db9da980b2e0b44a59598aec2b30056853725ed7222bce4dcc0b3df9b799d6",
+      "size": 8388608,
+      "algorithm": "SHA256_RSA2048",
+      "flags": 1,
+      "rollback_index": 0
+    }
+  },
+  "flash_target": "lk_a + vbmeta_a only (inactive slot, device on _b)"
+}
