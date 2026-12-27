@@ -252,7 +252,7 @@ def main() -> int:
     report = {
         "device": "chopin (Redmi Note 10 Pro, MT6891)",
         "stock_lk_sha256": STOCK_LK_SHA256,
-        "key": str(args.key),
+        "key": str(args.key.relative_to(REPO_ROOT)) if args.key.is_relative_to(REPO_ROOT) else str(args.key),
         "patches": patch_report,
         "outputs": outputs,
         "flash_target": "lk_a + vbmeta_a only (inactive slot, device on _b)",

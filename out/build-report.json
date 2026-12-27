@@ -1,7 +1,7 @@
 {
   "device": "chopin (Redmi Note 10 Pro, MT6891)",
   "stock_lk_sha256": "abae072b56740da7babe55bbc1bd1822107c6b326a1d7fd278ad9ba771f04740",
-  "key": "/home/bxd/.t3/scratch/2026-12-27-github-276c2f54/chopin-pseudo-lock/keys/avb-test.pem",
+  "key": "keys/avb-test.pem",
   "patches": {
     "force_tee_green": {
       "va": "0x48227610",
