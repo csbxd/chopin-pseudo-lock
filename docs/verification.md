@@ -85,8 +85,26 @@ is not present as a standalone file.)
   slot `_b`, `lk_a` on device still hashes to the stock
   `abae072b…04740`. **Nothing was flashed.**
 
-## Still to verify on the device (next step)
+## On-device flash results (2026-12-27)
 
-Flash only `lk_a` + `vbmeta_a` (OVERRIDE), reboot into `_a`, then check
-`/proc/cmdline` and MITEE key attestation. If `lk_a` fails, the
-preloader falls back to `_b` automatically.
+* **OVERRIDE `lk_a`**: flashed, `set_active a`, rebooted — no device
+  appeared; the preloader fell back to `_b` (stock `lk_b`). `lk_a`
+  (hash `f1b45276…`) was written but did not boot.
+* **WRAP `lk_a`**: flashed, booted into `_a` in ~20 s.
+  `/proc/cmdline`: `androidboot.vbmeta.device_state=locked`,
+  `androidboot.verifiedbootstate=green`, `veritymode=enforcing`.
+  `lk_b` untouched (stock `abae072b…`).
+* **MITEE key attestation** (custom probe APK, EC P-256 key with
+  attestation challenge, TEE security level, keymaster v4):
+  * `verifiedBootState = 0 (VERIFIED)`, `deviceLocked = true`
+  * `verifiedBootKey = c21e0edc…ecf26` (32 bytes, non-zero) — equals
+    SHA-256 of the RSA-2048 modulus of `vbmeta.pem`
+  * `verifiedBootHash = 523d7fa9…b13ba5a` (32 bytes) — equals
+    `ro.boot.vbmeta.digest`
+  * `osVersion = 170000`, `osPatchLevel = 202612`
+* Note: `/proc/cmdline` still lacks `vbmeta.digest` / `hash_alg` /
+  `size` — LK writes the forced `locked`/`green` state but does not
+  emit the digest; `first_stage_init` mounts `super` using the digest
+  computed from the `vbmeta` image itself. The MITEE Root of Trust,
+  however, carries the real (non-zero) key and hash, which is what
+  key attestation reports.
