@@ -108,3 +108,9 @@ is not present as a standalone file.)
   computed from the `vbmeta` image itself. The MITEE Root of Trust,
   however, carries the real (non-zero) key and hash, which is what
   key attestation reports.
+* `vbmeta.digest` fix attempts (2026-12-27, both reverted): forcing
+  the `tbb` index at `0x482630ea` to `1` booted but still emitted no
+  digest (the digest block returns early on a descriptor lookup);
+  forcing index `4` crashed `lk_a` (no boot, no fastboot). The
+  digest emission is gated by more than this index, so the shipped
+  build keeps the original six patches + public-key replacement.
