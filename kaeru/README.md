@@ -35,16 +35,22 @@ PC-relative load), and the lock-state getter patterns do not match.
 ## What works / what does not (all tested on `_a`, `_b` untouched)
 
 * `patch_bss` relocation + appended payload + `cert2` WRAP signing:
-  boots (all three BSS markers, dummy payload, correctly signed).
+  boots (each BSS marker alone, all three together, and with a
+  24-byte zero payload, all correctly signed).
+* A pure veneer (`ldr.w ip, [pc, #4]; bx ip` → `platform_init`) via
+  the table entry at `0x48377b24`: boots. The hook mechanism works.
 * `B.W` → `BL` hook to stage1: does not boot (return falls into the
   error-print path; `bx lr` fix also fails).
 * Table-entry hook (`0x48377b24` → stage1): does not boot.
-* Trampoline (`bl stage1; b.w #platform_init`): does not boot.
-* Stage1 itself (full, diagnostic, no-op, `init_storage` skipped):
-  never reaches a boot in any variant — the crash is at stage1 entry
-  or its first call, before any fail-path fallback. No UART logs are
-  available (`mtk_printk_ctrl.disable_uart=1`), so the exact fault
-  cannot be observed yet.
+* Trampoline (`bl stage1; b.w #platform_init`): does not boot, even
+  with a return-only stage1. The `0x482403bc` `b.w` site is not a
+  plain tail call — the enclosing function apparently does more
+  after `platform_init` returns, so replacing it changes behaviour.
+
+The remaining blocker is identifying the enclosing function of
+`0x482403bc` and hooking a point where `platform_init` can be
+intercepted without disturbing its caller (e.g. a `BL` site inside
+that function, or the `main` app entry at `0x4822C0C4`).
 
 ## Gotchas found during the port
 
