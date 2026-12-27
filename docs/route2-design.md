@@ -47,9 +47,12 @@ The first six are the `chopin` definitions from R0rt1z2/fenrir
 | 6 | `disable_vfy_policy_ro` | table `0x4833b638…0x4833b670` | `…03 00 03 00` ×3 | all zero | boot/recovery/system policy entries zeroed |
 | 7 | OEM public-key table | `0x483770c0` | OEM RSA-2048 modulus | `avb-test.pem` modulus (256 B) | LK really verifies the self-signed `vbmeta` |
 
-Patch 4 is the one that makes `first_stage_init` run in locked mode;
-patches 5–6 are what let it still mount the modified `super` (with
-`HASHTREE_DISABLED`, `fs_mgr` skips dm-verity).
+Patch 4 is the one that makes `first_stage_init` run in locked mode.
+Patches 5–6 stop LK from rejecting the modified images it loads
+(`boot`, `dtbo`, `vendor_boot`, …). Mounting the modified `super` in
+locked mode is enabled by the rebuilt top-level `vbmeta`: its chain
+really verifies, and `flags=1` (`HASHTREE_DISABLED`) makes `fs_mgr`
+skip dm-verity.
 
 ## `cert2` bypass (no re-signing needed)
 

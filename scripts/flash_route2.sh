@@ -1,38 +1,40 @@
 #!/usr/bin/env bash
-# Flash the Route-2 pseudo-lock images to the INACTIVE slot only.
+# Flash the Route-2 pseudo-lock images to slot _a only.
 #
-# The device is expected to be running slot _b, so only _a is flashed.
-# If lk_a fails, the 2022 preloader's ab_bootcheck decrements `tries` and
-# the 5 s watchdog falls back to _b -- a bad lk_a cannot brick the phone.
+# The builder produces _a images and the device is expected to be running
+# slot _b, so _a is always the target. If lk_a fails, the 2022 preloader's
+# ab_bootcheck decrements `tries` and the 5 s watchdog falls back to _b --
+# a bad lk_a cannot brick the phone.
 #
 # Usage:
 #   ./scripts/flash_route2.sh                # dry run (default, no flashing)
-#   ./scripts/flash_route2.sh --apply        # flash lk_a + vbmeta_a, then
+#   ./scripts/flash_route2.sh --apply        # flash vbmeta_a + lk_a, then
 #                                            # set_active a and reboot
 #   ./scripts/flash_route2.sh --apply --mode wrap
-#   ./scripts/flash_route2.sh --apply --slot b   # only if running on _a
 #
-# Safety: the script refuses to flash the currently running slot, and it
-# verifies out/SHA256SUMS before touching the device.
+# Safety: the script refuses to run if the device is on slot _a, and it
+# verifies out/SHA256SUMS before touching the device. vbmeta_a is flashed
+# first and lk_a last, so lk_a is the "commit" step: an interrupted flash
+# leaves old lk + new vbmeta (unlocked fallback), never a half-patched lk.
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT_DIR="$REPO_ROOT/out"
+SLOT="a"
 APPLY=0
 MODE="override"
-SLOT="a"
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --apply) APPLY=1; shift ;;
-        --mode)  MODE="$2"; shift 2 ;;
-        --slot)  SLOT="$2"; shift 2 ;;
+        --mode)
+            MODE="$2"; shift 2
+            [[ "$MODE" == "override" || "$MODE" == "wrap" ]] || {
+                echo "invalid --mode '$MODE' (expected override|wrap)" >&2; exit 2; } ;;
         *) echo "unknown option: $1" >&2; exit 2 ;;
     esac
 done
 
-# The builder produces _a images; --slot selects which physical slot they
-# are flashed into (default _a, the inactive slot while running on _b).
 LK_IMG="$OUT_DIR/lk_a_patched_${MODE}.img"
 VB_IMG="$OUT_DIR/vbmeta_a_new.img"
 
@@ -45,10 +47,15 @@ echo "== verifying out/SHA256SUMS =="
 echo "== fastboot devices =="
 fastboot devices
 
-CURRENT_SLOT="$(fastboot getvar current-slot 2>/dev/null | awk 'NR==1 {print $2}')"
+# `fastboot getvar current-slot` prints two lines:
+#   (bootloader) current-slot: b
+#   current-slot: b
+# Take the last field of the last matching line.
+CURRENT_SLOT="$(fastboot getvar current-slot 2>/dev/null \
+    | grep -i 'current-slot:' | tail -n 1 | awk '{print $NF}')"
 echo "current slot: _${CURRENT_SLOT}"
-if [[ "_${CURRENT_SLOT}" == "_${SLOT}" ]]; then
-    echo "REFUSING: target slot _${SLOT} is the running slot!" >&2
+if [[ -z "$CURRENT_SLOT" || "$CURRENT_SLOT" == "$SLOT" ]]; then
+    echo "REFUSING: target slot _${SLOT} is the running slot (or unknown)!" >&2
     exit 1
 fi
 
@@ -61,8 +68,8 @@ flash() {
     fi
 }
 
-flash "lk_${SLOT}" "$LK_IMG"
 flash "vbmeta_${SLOT}" "$VB_IMG"
+flash "lk_${SLOT}" "$LK_IMG"
 
 if [[ "$APPLY" == 1 ]]; then
     fastboot set_active "$SLOT"
