@@ -39,9 +39,10 @@ images are read from the sibling backup directory
 | `scripts/build_route2.py` | patch `lk_a`, apply `cert2` bypass, rebuild `vbmeta` |
 | `scripts/verify_route2.py` | independent checks of the outputs in `out/` |
 | `scripts/flash_route2.sh` | dry-run by default; `--apply` flashes `_a` and reboots |
+| `scripts/rescue.sh` | dry-run by default; `--apply` restores stock `lk_a` + `vbmeta_a` and reboots into `_b` |
 | `third_party/` | vendored `liblk`, `lkpatcher/cert_bypass.py`, AOSP `avbtool.py` |
 | `out/` | build outputs + `SHA256SUMS` + `build-report.json` (committed) |
-| `docs/` | design notes and the verification log |
+| `docs/` | design notes, verification log, [flash plan](docs/flash-plan.md), [rescue plan](docs/rescue-plan.md) |
 
 ## Expected result after flashing
 
