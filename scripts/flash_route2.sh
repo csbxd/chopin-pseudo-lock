@@ -47,12 +47,12 @@ echo "== verifying out/SHA256SUMS =="
 echo "== fastboot devices =="
 fastboot devices
 
-# `fastboot getvar current-slot` prints two lines:
-#   (bootloader) current-slot: b
+# `fastboot getvar current-slot` prints the result on stderr (this build):
 #   current-slot: b
+#   Finished. Total time: 0.000s
 # Take the last field of the last matching line.
-CURRENT_SLOT="$(fastboot getvar current-slot 2>/dev/null \
-    | grep -i 'current-slot:' | tail -n 1 | awk '{print $NF}')"
+CURRENT_SLOT="$(fastboot getvar current-slot 2>&1 \
+    | grep -i 'current-slot:' | tail -n 1 | awk '{print $NF}' || true)"
 echo "current slot: _${CURRENT_SLOT}"
 if [[ -z "$CURRENT_SLOT" || "$CURRENT_SLOT" == "$SLOT" ]]; then
     echo "REFUSING: target slot _${SLOT} is the running slot (or unknown)!" >&2
