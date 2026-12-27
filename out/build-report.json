@@ -1,7 +1,7 @@
 {
   "device": "chopin (Redmi Note 10 Pro, MT6891)",
   "stock_lk_sha256": "abae072b56740da7babe55bbc1bd1822107c6b326a1d7fd278ad9ba771f04740",
-  "key": "keys/avb-test.pem",
+  "key": "keys/vbmeta.pem",
   "patches": {
     "force_tee_green": {
       "va": "0x48227610",
@@ -37,13 +37,13 @@
       "va": "0x483770c0",
       "file_offset": "0x1772c0",
       "bytes": 256,
-      "sha256": "4ffc881faafb2d1af7dd40cfba4ca90464b4f5689ef7f4ec3a0fe7b741440688",
-      "first32": "c6 55 51 dd 32 24 a2 e0 0e bc 7e fd bd a2 53 80 58 69 7e f5 4a 40 87 95 90 54 59 3d 55 ca ff 36"
+      "sha256": "c21e0edc533c5bf15a1b79ede089d6fac6dd3c0fa4921b7f5ac20a30114ecf26",
+      "first32": "de 68 55 6d 60 96 30 06 9c 08 39 06 d3 ce af 48 23 32 f0 a2 20 d0 3d 4e 15 07 59 b1 56 d3 3f a8"
     }
   },
   "outputs": {
     "lk_a_patched_override.img": {
-      "sha256": "2d8cc368358504f842d5da8c2cb77cf021c42a6ce433c0bfec66da86793ecaeb",
+      "sha256": "f1b452760564aa4b4ad9b9b334cf4f05f68253e35dd804ca6e7f97c5e9462ee5",
       "size": 8388608,
       "cert_bypass": "override",
       "re_signed_partitions": [
@@ -51,7 +51,7 @@
       ]
     },
     "lk_a_patched_wrap.img": {
-      "sha256": "402b15cd161345660157e89ee100a0f2c5453d609ad017c11dfe3d6ef3d18dc3",
+      "sha256": "2364547a64e80158a90199b6d9c450d345d975971a8fd84714b80c994eb134bd",
       "size": 8388608,
       "cert_bypass": "wrap",
       "re_signed_partitions": [
@@ -59,11 +59,12 @@
       ]
     },
     "vbmeta_a_new.img": {
-      "sha256": "c6db9da980b2e0b44a59598aec2b30056853725ed7222bce4dcc0b3df9b799d6",
+      "sha256": "99e4e79bf2c4627d41525cfcfb41238dd4398ee660b2ef3b960b0bb6dadb534f",
       "size": 8388608,
       "algorithm": "SHA256_RSA2048",
-      "flags": 1,
-      "rollback_index": 0
+      "flags": 0,
+      "rollback_index": 0,
+      "rollback_index_location": 0
     }
   },
   "flash_target": "lk_a + vbmeta_a only (inactive slot, device on _b)"

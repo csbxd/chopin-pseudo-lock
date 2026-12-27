@@ -1,42 +1,48 @@
-# Verification log (2026-12-27, files only — nothing flashed yet)
+# Verification log (2026-12-27, RSA-2048 single-key release — files only)
 
 Device: `chopin` (`ibrgxwnbw4hmmznr`), running slot `_b`,
-kernel `6.18.67-android17-6-maybe-dirty-4k`. All inputs come from
-`../chopin-backup-20261227` (79/79 partitions verified on-device).
+kernel `6.18.67-android17-6-csbxd`. Inputs come from
+`../chopin-backup-20261227-rsa2048` (79/79 partitions verified
+on-device, `EXACT_MATCH`; `SHA256SUMS` 101 items OK).
 
 ## Measured facts (this session)
 
 * Stock `lk_a` and `lk_b` are byte-identical:
   `abae072b56740da7babe55bbc1bd1822107c6b326a1d7fd278ad9ba771f04740`.
-* `lk` image contains two partitions: `lk` (1,539,000 bytes) and
-  `lk_main_dtb` (201,784 bytes); both have a `cert2` and both match
-  their hashes in the stock image.
+* The AVB chain is now signed by **one RSA-2048 key** (`keys/vbmeta.pem`,
+  avbtool public-key SHA1 `abd7edd16fc634b18cd871111744d8432246b135`):
+  top-level `vbmeta` (flags `0`, rollback `0`), `boot`,
+  `vbmeta_system` and `vbmeta_vendor` (rollback `1796083200`) all use
+  it. `veritymode=enforcing`; `/proc/cmdline` still says
+  `device_state=unlocked` / `verifiedbootstate=orange` because the
+  stock LK has not yet been patched.
 * LK load base `0x48200000`, MTK header 512 bytes, so
-  `file offset = VA − 0x48200000 + 0x200`. All patch offsets below were
-  confirmed by Capstone disassembly of the backup `lk_a.img`.
-* The six fenrir `chopin` patterns hit exactly: `disable_vfy_policy`
-  ×17, `disable_vfy_policy_ro` ×3, the other four ×1 each.
+  `file offset = VA − 0x48200000 + 0x200`. All patch offsets were
+  confirmed by Capstone disassembly of the backup `lk_a.img`; the
+  six fenrir `chopin` patterns hit exactly (`disable_vfy_policy` ×17,
+  `disable_vfy_policy_ro` ×3, the other four ×1 each).
 * The OEM public-key table lives at VA `0x483770c0` (pointer chain
   `0x48262580` → `0x48377540` → `0x483770c0`); `avb_hal_verify_public_key`
   (`0x4826247a`) requires a 256-byte modulus (`cmp.w r7, #0x100`).
-* Current AVB chain: top-level `vbmeta` is RSA-4096 (`flags=1`,
-  rollback 0, chain descriptors `boot:1`, `vbmeta_system:2`,
-  `vbmeta_vendor:3`); `boot`, `vbmeta_system` and `vbmeta_vendor` are
-  already RSA-2048 with key `avb-test.pem` (public-key SHA1
-  `cdbb77177f731920bbe0a0f94f84d9038ae0617d`).
-* A chain descriptor's public key is the 520-byte
-  `AvbRSAPublicKeyHeader` binary, **not** PEM text
-  (`avbtool extract_public_key` output, SHA1 `cdbb7717…`).
+  The 256 bytes after the table hold another pointer table, so an
+  RSA-4096 (512-byte) modulus cannot be substituted there — RSA-2048
+  is required for this static-patch route.
 
 ## Build
 
 ```
 $ python3 scripts/build_route2.py
 stock lk_a: abae072b56740da7babe55bbc1bd1822107c6b326a1d7fd278ad9ba771f04740
-  lk_a_patched_override.img      8388608 bytes  2d8cc368358504f842d5da8c2cb77cf021c42a6ce433c0bfec66da86793ecaeb
-  lk_a_patched_wrap.img          8388608 bytes  402b15cd161345660157e89ee100a0f2c5453d609ad017c11dfe3d6ef3d18dc3
-  vbmeta_a_new.img               8388608 bytes  c6db9da980b2e0b44a59598aec2b30056853725ed7222bce4dcc0b3df9b799d6
+  lk_a_patched_override.img      8388608 bytes  f1b452760564aa4b4ad9b9b334cf4f05f68253e35dd804ca6e7f97c5e9462ee5
+  lk_a_patched_wrap.img          8388608 bytes  2364547a64e80158a90199b6d9c450d345d975971a8fd84714b80c994eb134bd
+  vbmeta_a_new.img               8388608 bytes  99e4e79bf2c4627d41525cfcfb41238dd4398ee660b2ef3b960b0bb6dadb534f
 ```
+
+Notable: `vbmeta_a_new.img` is **byte-identical to the `vbmeta_a`
+already on the device** (`99e4e79b…`). Rebuilding the top-level
+`vbmeta` from the same key reproduces the current release exactly,
+so flashing it changes nothing — only `lk_a` is new. The builder
+preserves the source `vbmeta`'s `flags` (0) and `rollback_index`.
 
 ## Verify
 
@@ -47,10 +53,24 @@ ALL CHECKS PASSED        (31 checks, exit code 0)
 ```
 
 Checks cover: patch bytes, policy-table zeroing, OEM public-key table
-== RSA modulus of `avb-test.pem`, `liblk` parsing, forged `cert2`
+== RSA modulus of `vbmeta.pem`, `liblk` parsing, forged `cert2`
 hashes (OVERRIDE `[0]` block and WRAP second certificate), and the
-rebuilt `vbmeta` (RSA-2048, flags=1, rollback 0, key SHA1 appearing
-4 times: top level + 3 chain descriptors).
+rebuilt `vbmeta` (RSA-2048, flags/rollback preserved from the source,
+key SHA1 appearing 4 times: top level + 3 chain descriptors).
+
+Independent chain check (not via the builder):
+
+```
+$ avbtool.py verify_image --image vbmeta.img --follow_chain_partitions
+vbmeta: Successfully verified SHA256_RSA2048 vbmeta struct in vbmeta.img
+vbmeta: Successfully verified footer and SHA256_RSA2048 vbmeta struct in boot.img
+boot:   Successfully verified sha256 hash of boot.img ...
+vbmeta: Successfully verified SHA256_RSA2048 vbmeta struct in vbmeta_system.img
+```
+
+(`product.img` is reported missing only because `vbmeta_system`'s
+hashtree descriptor references the `super` logical partition, which
+is not present as a standalone file.)
 
 ## Extra evidence
 

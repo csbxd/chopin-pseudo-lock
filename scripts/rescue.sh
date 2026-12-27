@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Rescue: restore stock lk_a + vbmeta_a from the 2026-12-27 backup and
+# Rescue: restore stock lk_a + vbmeta_a from the RSA-2048 backup and
 # reboot into slot _b. Dry-run by default; --apply actually flashes.
 #
 # Usage:
@@ -11,7 +11,7 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-BACKUP_DIR="${CHOPIN_BACKUP:-$REPO_ROOT/../chopin-backup-20261227}"
+BACKUP_DIR="${CHOPIN_BACKUP:-$REPO_ROOT/../chopin-backup-20261227-rsa2048}"
 APPLY=0
 
 while [[ $# -gt 0 ]]; do

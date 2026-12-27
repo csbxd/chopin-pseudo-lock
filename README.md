@@ -29,13 +29,13 @@ python3 scripts/verify_route2.py
 Requirements: Python 3.10+, `zstd`, `openssl`, and the packages in
 `requirements.txt` (`pyasn1`, `cryptography`, `capstone`). The stock
 images are read from the sibling backup directory
-`../chopin-backup-20261227` (override with `--backup-dir`).
+`../chopin-backup-20261227-rsa2048` (override with `--backup-dir`).
 
 ## Layout
 
 | Path | What |
 |------|------|
-| `keys/avb-test.pem` | RSA-2048 key already used by `boot` / `vbmeta_system` / `vbmeta_vendor` |
+| `keys/vbmeta.pem` | RSA-2048 single release key signing `vbmeta` / `boot` / `vbmeta_system` / `vbmeta_vendor` |
 | `scripts/build_route2.py` | patch `lk_a`, apply `cert2` bypass, rebuild `vbmeta` |
 | `scripts/verify_route2.py` | independent checks of the outputs in `out/` |
 | `scripts/flash_route2.sh` | dry-run by default; `--apply` flashes `_a` and reboots |

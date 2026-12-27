@@ -29,7 +29,7 @@ from liblk.image import LkImage  # noqa: E402
 LK_LOAD_BASE = 0x48200000
 LK_HEADER_SIZE = 0x200
 STOCK_LK_SHA256 = "abae072b56740da7babe55bbc1bd1822107c6b326a1d7fd278ad9ba771f04740"
-EXPECTED_KEY_SHA1 = "cdbb77177f731920bbe0a0f94f84d9038ae0617d"
+EXPECTED_KEY_SHA1 = "abd7edd16fc634b18cd871111744d8432246b135"
 
 # name -> (VA, expected bytes after patching)
 PATCHES = {
@@ -118,7 +118,7 @@ def verify_lk(path: Path, key_path: Path) -> None:
           data.count(bytes.fromhex("00 00 00 00 00 00 00 00 03 00 03 00")) == 0)
 
     off = va_to_fileoff(OEM_PUBKEY_VA)
-    check("OEM public-key table == RSA-2048 modulus of avb-test.pem",
+    check("OEM public-key table == RSA-2048 modulus of vbmeta.pem",
           data[off:off + 256] == rsa_modulus(key_path),
           f"first bytes {data[off:off + 8].hex(' ')}")
 
@@ -137,7 +137,22 @@ def verify_lk(path: Path, key_path: Path) -> None:
                   f"cert2 length {len(part.cert2.data)}")
 
 
-def verify_vbmeta(path: Path) -> None:
+def source_vbmeta_fields(backup_dir: Path) -> tuple[int, int] | None:
+    """(rollback_index, flags) of the backup's vbmeta_a, or None."""
+    import struct
+    zst = backup_dir / "partitions" / "vbmeta_a.img.zst"
+    if not zst.exists():
+        return None
+    head = subprocess.run(["zstd", "-dcq", str(zst)],
+                          capture_output=True, check=True).stdout[:256]
+    if head[:4] != b"AVB0":
+        return None
+    rb, = struct.unpack_from(">Q", head, 112)
+    flags, = struct.unpack_from(">I", head, 120)
+    return rb, flags
+
+
+def verify_vbmeta(path: Path, backup_dir: Path) -> None:
     print(f"\n== {path.name} ==")
     check("size is the vbmeta partition size (8 MiB)",
           path.stat().st_size == 8 * 1024 * 1024, f"{path.stat().st_size} bytes")
@@ -151,8 +166,13 @@ def verify_vbmeta(path: Path) -> None:
         return needle in out
 
     check("algorithm is SHA256_RSA2048", has("Algorithm:                SHA256_RSA2048"))
-    check("flags = 1 (HASHTREE_DISABLED)", has("Flags:                    1"))
-    check("rollback index = 0", has("Rollback Index:           0"))
+    src = source_vbmeta_fields(backup_dir)
+    if src is not None:
+        rb, flags = src
+        check(f"flags preserved from source vbmeta ({flags})",
+              has(f"Flags:                    {flags}"))
+        check(f"rollback index preserved from source vbmeta ({rb})",
+              has(f"Rollback Index:           {rb}"))
     check("top-level public key sha1 == chain key sha1",
           out.count(EXPECTED_KEY_SHA1) == 4,  # top-level + 3 chain descriptors
           f"{out.count(EXPECTED_KEY_SHA1)} occurrences of {EXPECTED_KEY_SHA1}")
@@ -162,10 +182,11 @@ def verify_vbmeta(path: Path) -> None:
 
 def main() -> int:
     out_dir = REPO_ROOT / "out"
-    key_path = REPO_ROOT / "keys" / "avb-test.pem"
+    key_path = REPO_ROOT / "keys" / "vbmeta.pem"
+    backup_dir = REPO_ROOT.parent / "chopin-backup-20261227-rsa2048"
     for name in ("lk_a_patched_override.img", "lk_a_patched_wrap.img"):
         verify_lk(out_dir / name, key_path)
-    verify_vbmeta(out_dir / "vbmeta_a_new.img")
+    verify_vbmeta(out_dir / "vbmeta_a_new.img", backup_dir)
 
     print(f"\n{'ALL CHECKS PASSED' if not failures else 'FAILURES: ' + ', '.join(failures)}")
     return 0 if not failures else 1

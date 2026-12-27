@@ -20,13 +20,15 @@ Route 2 closes the loop in two places:
 
 1. **LK side** – replace the 256-byte OEM public-key table with the
    modulus of the RSA-2048 key already used by `boot`, `vbmeta_system`
-   and `vbmeta_vendor` (`keys/avb-test.pem`, avbtool public-key SHA1
-   `cdbb77177f731920bbe0a0f94f84d9038ae0617d`). LK's
+   and `vbmeta_vendor` (`keys/vbmeta.pem`, the single RSA-2048 release
+   key; avbtool public-key SHA1
+   `abd7edd16fc634b18cd871111744d8432246b135`). LK's
    `avb_hal_verify_public_key` (`0x4826247a`) then really passes, so LK
    writes a real `vbmeta.digest` and a non-zero `verifiedBootKey` into
    the MITEE Root of Trust.
 2. **AVB side** – rebuild only the top-level `vbmeta` with that same
-   RSA-2048 key, keeping `flags=1` (`HASHTREE_DISABLED`) and the chain
+   RSA-2048 key, preserving the source image's `flags` (currently `0`,
+   dm-verity enforced) and `rollback_index`, and keeping the chain
    descriptors `boot:1`, `vbmeta_system:2`, `vbmeta_vendor:3`. `boot` and
    the two chained `vbmeta` images do not need to be touched.
 
@@ -45,7 +47,7 @@ The first six are the `chopin` definitions from R0rt1z2/fenrir
 | 4 | `spoof_lock_state` | `0x482630d6` | `3b bb` (`cbnz r3,…`) | `00 bf` (`nop`) | `androidboot.vbmeta.device_state=locked` |
 | 5 | `disable_vfy_policy` | table `0x4833b5d0…0x4833b7e4` | `01 00 03 02` ×17 | `00 00 00 00` | `get_vfy_policy` entries zeroed: loaded images are not verified |
 | 6 | `disable_vfy_policy_ro` | table `0x4833b638…0x4833b670` | `…03 00 03 00` ×3 | all zero | boot/recovery/system policy entries zeroed |
-| 7 | OEM public-key table | `0x483770c0` | OEM RSA-2048 modulus | `avb-test.pem` modulus (256 B) | LK really verifies the self-signed `vbmeta` |
+| 7 | OEM public-key table | `0x483770c0` | OEM RSA-2048 modulus | `vbmeta.pem` modulus (256 B) | LK really verifies the self-signed `vbmeta` |
 
 Patch 4 is the one that makes `first_stage_init` run in locked mode.
 Patches 5–6 stop LK from rejecting the modified images it loads
@@ -78,7 +80,7 @@ certificate in both modes.
 
 * `boot_a` / `boot_b`, `vbmeta_system_*`, `vbmeta_vendor_*`, `dtbo`,
   `vendor_boot`, `tee`, `mitee`, `gz`, `md1img` — all already signed
-  with `avb-test.pem`.
+  with `vbmeta.pem` (RSA-2048 single-key release).
 * `seccfg` still says `3 (UNLOCK)`; only the LK outputs (MITEE,
   `/proc/cmdline`, `verifiedbootstate`) are spoofed. Fastboot writes are
   therefore unrestricted.

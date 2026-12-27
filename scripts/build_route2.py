@@ -171,18 +171,33 @@ def build_lk_variant(patched: bytearray, mode: CertBypassMode, out_path: Path):
     return signed
 
 
-def build_vbmeta(key_path: Path, out_path: Path, work_dir: Path) -> None:
-    """Rebuild top-level `vbmeta` as RSA-2048, flags=1 (HASHTREE_DISABLED).
+def vbmeta_header_fields(data: bytes) -> tuple[int, int, int]:
+    """Return (rollback_index, flags, rollback_index_location) of a vbmeta."""
+    import struct
+    assert data[:4] == b"AVB0", "not a vbmeta image"
+    rollback_index, = struct.unpack_from(">Q", data, 112)
+    flags, = struct.unpack_from(">I", data, 120)
+    location, = struct.unpack_from(">I", data, 124)
+    return rollback_index, flags, location
 
-    `boot`, `vbmeta_system` and `vbmeta_vendor` already use this same key, so
-    only the top-level image needs to be regenerated; the chain descriptors
-    keep rollback locations 1/2/3 as in the stock image.
+
+def build_vbmeta(key_path: Path, out_path: Path, work_dir: Path,
+                 source_vbmeta: Path) -> None:
+    """Rebuild top-level `vbmeta` as RSA-2048, preserving source fields.
+
+    `boot`, `vbmeta_system` and `vbmeta_vendor` already use this same key,
+    so only the top-level image needs to be regenerated; the chain
+    descriptors keep rollback locations 1/2/3 as in the source image.
+    The source image's `flags` (currently 0: dm-verity enforced) and
+    `rollback_index` are preserved rather than forced.
 
     Note: a chain descriptor's public key must be the 520-byte
     `AvbRSAPublicKeyHeader` binary (see `avbtool extract_public_key`), not
     the PEM text -- libavb parses the header, not PEM.
     """
-    pubkey_bin = work_dir / "avb-test.pubkey.bin"
+    rollback_index, flags, location = vbmeta_header_fields(
+        source_vbmeta.read_bytes()[:256])
+    pubkey_bin = work_dir / "vbmeta.pubkey.bin"
     subprocess.run(
         [sys.executable, str(REPO_ROOT / "third_party" / "avbtool.py"),
          "extract_public_key", "--key", str(key_path),
@@ -195,9 +210,9 @@ def build_vbmeta(key_path: Path, out_path: Path, work_dir: Path) -> None:
         "make_vbmeta_image",
         "--key", str(key_path),
         "--algorithm", "SHA256_RSA2048",
-        "--flags", "1",  # HASHTREE_DISABLED: fs_mgr skips dm-verity.
-        "--rollback_index", "0",
-        "--rollback_index_location", "0",
+        "--flags", str(flags),  # preserve the source vbmeta's flags
+        "--rollback_index", str(rollback_index),
+        "--rollback_index_location", str(location),
         "--chain_partition", f"boot:1:{pubkey_bin}",
         "--chain_partition", f"vbmeta_system:2:{pubkey_bin}",
         "--chain_partition", f"vbmeta_vendor:3:{pubkey_bin}",
@@ -210,10 +225,10 @@ def build_vbmeta(key_path: Path, out_path: Path, work_dir: Path) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--backup-dir", type=Path,
-                        default=REPO_ROOT.parent / "chopin-backup-20261227",
+                        default=REPO_ROOT.parent / "chopin-backup-20261227-rsa2048",
                         help="backup root (default: sibling of this repo)")
     parser.add_argument("--out-dir", type=Path, default=REPO_ROOT / "out")
-    parser.add_argument("--key", type=Path, default=REPO_ROOT / "keys" / "avb-test.pem")
+    parser.add_argument("--key", type=Path, default=REPO_ROOT / "keys" / "vbmeta.pem")
     args = parser.parse_args()
 
     if not shutil.which("zstd"):
@@ -238,11 +253,16 @@ def main() -> int:
         }
 
     vbmeta_path = args.out_dir / "vbmeta_a_new.img"
-    build_vbmeta(args.key, vbmeta_path, work_dir)
+    source_vbmeta = extract_partition(args.backup_dir, "vbmeta_a", work_dir)
+    build_vbmeta(args.key, vbmeta_path, work_dir, source_vbmeta)
+    src_rb, src_flags, src_loc = vbmeta_header_fields(
+        source_vbmeta.read_bytes()[:256])
     outputs["vbmeta_a_new.img"] = {
         "sha256": sha256_of(vbmeta_path.read_bytes()),
         "size": vbmeta_path.stat().st_size,
-        "algorithm": "SHA256_RSA2048", "flags": 1, "rollback_index": 0,
+        "algorithm": "SHA256_RSA2048",
+        "flags": src_flags, "rollback_index": src_rb,
+        "rollback_index_location": src_loc,
     }
 
     with open(args.out_dir / "SHA256SUMS", "w") as f:
