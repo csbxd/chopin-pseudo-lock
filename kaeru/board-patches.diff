@@ -1,0 +1,23 @@
+diff --git a/board/xiaomi/Kconfig b/board/xiaomi/Kconfig
+index dcc0f08..f8098f4 100644
+--- a/board/xiaomi/Kconfig
++++ b/board/xiaomi/Kconfig
+@@ -63,3 +63,9 @@ config XIAOMI_LIGHT
+     default n
+     help
+       Say Y if you want to include support for POCO M4 5G / Redmi 10 5G / Redmi 11 Prime 5G / Redmi Note 11E/11R
++
++config XIAOMI_CHOPIN
++    bool "Support Redmi Note 10 Pro / POCO X3 GT"
++    default n
++    help
++      Say Y if you want to include support for Redmi Note 10 Pro / POCO X3 GT
+diff --git a/board/xiaomi/Makefile b/board/xiaomi/Makefile
+index 9f4f050..836a709 100644
+--- a/board/xiaomi/Makefile
++++ b/board/xiaomi/Makefile
+@@ -9,3 +9,4 @@ lib-$(CONFIG_XIAOMI_MERLIN) += xiaomi/board-merlin.o
+ lib-$(CONFIG_XIAOMI_BEGONIA) += xiaomi/board-begonia.o
+ lib-$(CONFIG_XIAOMI_PISSARRO) += xiaomi/board-pissarro.o
+ lib-$(CONFIG_XIAOMI_LIGHT) += xiaomi/board-light.o
++lib-$(CONFIG_XIAOMI_CHOPIN) += xiaomi/board-chopin.o
