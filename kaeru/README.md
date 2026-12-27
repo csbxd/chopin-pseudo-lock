@@ -37,20 +37,19 @@ PC-relative load), and the lock-state getter patterns do not match.
 * `patch_bss` relocation + appended payload + `cert2` WRAP signing:
   boots (each BSS marker alone, all three together, and with a
   24-byte zero payload, all correctly signed).
-* A pure veneer (`ldr.w ip, [pc, #4]; bx ip` → `platform_init`) via
-  the table entry at `0x48377b24`: boots. The hook mechanism works.
-* `B.W` → `BL` hook to stage1: does not boot (return falls into the
-  error-print path; `bx lr` fix also fails).
-* Table-entry hook (`0x48377b24` → stage1): does not boot.
-* Trampoline (`bl stage1; b.w #platform_init`): does not boot, even
-  with a return-only stage1. The `0x482403bc` `b.w` site is not a
-  plain tail call — the enclosing function apparently does more
-  after `platform_init` returns, so replacing it changes behaviour.
-
-The remaining blocker is identifying the enclosing function of
-`0x482403bc` and hooking a point where `platform_init` can be
-intercepted without disturbing its caller (e.g. a `BL` site inside
-that function, or the `main` app entry at `0x4822C0C4`).
+* **Working hook**: replace the `b.w #platform_init` at `0x482403bc`
+  with a `b.w` to a trampoline appended after stage1:
+  `push {lr}; bl stage1; pop {lr}; b.w #platform_init`. The `lr`
+  save/restore is essential — a plain `bl` + `b.w` looped forever
+  because the return address was clobbered.
+* **Working stage1**: `stage1-loadonly.patch` removes the early
+  `init_storage()` call and the `CONFIG_INIT_STORAGE_CALLER` NOP.
+  Calling `init_storage()` (0x48203680) from stage1 crashes; storage
+  is already initialised by the time the hook runs, so stage2 loads
+  directly.
+* With those two changes, `fastboot oem kaeru-version` reports
+  `kaeru v2.0.0-g7e114d7-dirty` on `_a` and the system boots
+  normally. Lock-state spoofing is still not enabled (see above).
 
 ## Gotchas found during the port
 
