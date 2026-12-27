@@ -50,6 +50,7 @@ effectively dead code in this LK build.
 | `movs r3, #1` at `0x482630ea` | Boots, but still no digest — the case 0–3 block returns early on a descriptor lookup before writing |
 | `movs r3, #4` at `0x482630ea` | `lk_a` crashes: no boot, no fastboot (needed manual fastboot entry) |
 | `ldr r3, [sp, #0xd4]` at `0x482630ea` | No boot (24 polls, no device) |
+| `ldr r3, [sp, #0x10]; ldr r3, [r3, #0x1c]` (read `algorithm_type` from the header) | No boot (24 polls, then fastboot) |
 
 All three were reverted. The shipped build keeps the original six
 patches + public-key replacement and boots `_a` with locked/green

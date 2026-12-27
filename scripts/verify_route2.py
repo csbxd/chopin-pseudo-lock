@@ -109,7 +109,8 @@ def verify_lk(path: Path, key_path: Path) -> None:
 
     for name, (va, expected) in PATCHES.items():
         off = va_to_fileoff(va)
-        got = data[off:off + 2].hex(" ")
+        n = len(bytes.fromhex(expected))
+        got = data[off:off + n].hex(" ")
         check(f"{name} @ {va:#x}", got == expected, f"found '{got}'")
 
     check("disable_vfy_policy: no '01 00 03 02' left",
