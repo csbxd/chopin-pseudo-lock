@@ -52,35 +52,20 @@ PC-relative load), and the lock-state getter patterns do not match.
   normally. The lock-state hook (`sec_get_lock_state_adapter` at
   `0x48227744` redirected to `get_lock_state`) is active: fastboot
   refuses writes with `not allowed in locked state`.
-* **Working green build**: the full Route 2 static patch set
-  (public-key table, `deviceLocked`, `force_tee_green`,
-  `spoof_lock_state`, `force_green_state`, vfy-table zeroing) plus
-  a return-only stage1 (no stage2 load) boots `_a` with
-  `locked`/`green` cmdline and full MITEE attestation
-  (`VERIFIED`, `deviceLocked=true`, non-zero `verifiedBootKey` /
-  `verifiedBootHash`).
-* Loading stage2 (`load_kaeru_partition`) breaks boot whenever the
-  static public-key replacement is present, so kaeru's payload
-  cannot currently run together with the green attestation. The
-  load-only stage1 build (runtime public-key loop + lock-state
-  hook) boots and reports `kaeru v2.0.0`, but its attestation
-  stays `UNVERIFIED`.
-* Isolation: the static patch set alone (no kaeru) boots and gives
-  green attestation; adding stage1/stage2 breaks boot only when
-  the static public-key table is present. `init_storage()` called
-  from stage1 crashes in every variant, so stage1 must not call
-  it (storage is already initialised at the hook site).
-* Moving the three static patches into stage1 (before
-  `platform_init`) also does not fix attestation: the first check
-  in `send_root_of_trust_info` reads a runtime global that stays
-  above 2 unless `avb_slot_verify` fully succeeds, and making it
-  succeed in the kaeru context does not boot.
-* Isolation results: static public-key replacement alone, plus
-  `spoof_lock_state`/`force_green_state`, plus `deviceLocked`/
-  `force_tee_green`, each break boot in the kaeru context (but not
-  in the pure static Route 2 build). The only kaeru build that
-  boots is the runtime public-key loop + lock-state hook, whose
-  attestation stays `UNVERIFIED`.
+* **Working green build (final)**: the full Route 2 static patch
+  set plus a stage1 that loads stage2 **from RAM** (walking the
+  in-memory sub-partition headers at `CONFIG_BOOTLOADER_BASE`
+  instead of `partition_read`). `_a` boots with `locked`/`green`
+  cmdline, `fastboot oem kaeru-version` reports `kaeru v2.0.0`,
+  and MITEE attestation is fully green:
+  `verifiedBootKey=c21e0edc…`, `deviceLocked=true`,
+  `verifiedBootState=VERIFIED`, `verifiedBootHash=523d7fa9…`.
+  Reading the partition through the storage device breaks boot
+  whenever the static public-key table is present; the in-RAM
+  walk does not touch storage at all.
+* `init_storage()` called from stage1 crashes in every variant,
+  so stage1 must not call it (storage is already initialised at
+  the hook site).
 
 ## Gotchas found during the port
 
