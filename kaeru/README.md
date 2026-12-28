@@ -63,6 +63,11 @@ PC-relative load), and the lock-state getter patterns do not match.
   loop + lock-state hook (`fastboot oem kaeru-version` reports
   `kaeru v2.0.0`, fastboot writes are refused with
   `not allowed in locked state`).
+* Moving the three static patches into stage1 (before
+  `platform_init`) also does not fix attestation: the first check
+  in `send_root_of_trust_info` reads a runtime global that stays
+  above 2 unless `avb_slot_verify` fully succeeds, and making it
+  succeed in the kaeru context does not boot.
 
 ## Gotchas found during the port
 
