@@ -65,6 +65,11 @@ PC-relative load), and the lock-state getter patterns do not match.
   load-only stage1 build (runtime public-key loop + lock-state
   hook) boots and reports `kaeru v2.0.0`, but its attestation
   stays `UNVERIFIED`.
+* Isolation: the static patch set alone (no kaeru) boots and gives
+  green attestation; adding stage1/stage2 breaks boot only when
+  the static public-key table is present. `init_storage()` called
+  from stage1 crashes in every variant, so stage1 must not call
+  it (storage is already initialised at the hook site).
 * Moving the three static patches into stage1 (before
   `platform_init`) also does not fix attestation: the first check
   in `send_root_of_trust_info` reads a runtime global that stays
