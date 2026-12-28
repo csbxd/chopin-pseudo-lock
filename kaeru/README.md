@@ -52,17 +52,19 @@ PC-relative load), and the lock-state getter patterns do not match.
   normally. The lock-state hook (`sec_get_lock_state_adapter` at
   `0x48227744` redirected to `get_lock_state`) is active: fastboot
   refuses writes with `not allowed in locked state`.
-* MITEE key attestation is still `UNVERIFIED` / `deviceLocked=false`
-  / zero `verifiedBootKey`: `send_root_of_trust_info` (0x48227580)
-  is called through a multi-level indirect jump chain before the
-  hook site, and its first indirect call returns an error, so the
-  Root of Trust is never sent. Static public-key replacement also
-  breaks boot in the kaeru context. The static Route 2 build remains
-  the only way to get a full `VERIFIED` attestation on this device.
-* The working build on `_a` is the shift-based runtime public-key
-  loop + lock-state hook (`fastboot oem kaeru-version` reports
-  `kaeru v2.0.0`, fastboot writes are refused with
-  `not allowed in locked state`).
+* **Working green build**: the full Route 2 static patch set
+  (public-key table, `deviceLocked`, `force_tee_green`,
+  `spoof_lock_state`, `force_green_state`, vfy-table zeroing) plus
+  a return-only stage1 (no stage2 load) boots `_a` with
+  `locked`/`green` cmdline and full MITEE attestation
+  (`VERIFIED`, `deviceLocked=true`, non-zero `verifiedBootKey` /
+  `verifiedBootHash`).
+* Loading stage2 (`load_kaeru_partition`) breaks boot whenever the
+  static public-key replacement is present, so kaeru's payload
+  cannot currently run together with the green attestation. The
+  load-only stage1 build (runtime public-key loop + lock-state
+  hook) boots and reports `kaeru v2.0.0`, but its attestation
+  stays `UNVERIFIED`.
 * Moving the three static patches into stage1 (before
   `platform_init`) also does not fix attestation: the first check
   in `send_root_of_trust_info` reads a runtime global that stays
