@@ -54,12 +54,15 @@ PC-relative load), and the lock-state getter patterns do not match.
   refuses writes with `not allowed in locked state`.
 * MITEE key attestation is still `UNVERIFIED` / `deviceLocked=false`
   / zero `verifiedBootKey`: `send_root_of_trust_info` (0x48227580)
-  is called through a function pointer before the hook site, so
-  neither the runtime public-key-table write nor the static patches
-  reach it in time. Static public-key replacement also breaks boot
-  in the kaeru context (it makes `avb_slot_verify` take a different
-  error path). The static Route 2 build remains the only way to get
-  a full `VERIFIED` attestation on this device.
+  is called through a multi-level indirect jump chain before the
+  hook site, and its first indirect call returns an error, so the
+  Root of Trust is never sent. Static public-key replacement also
+  breaks boot in the kaeru context. The static Route 2 build remains
+  the only way to get a full `VERIFIED` attestation on this device.
+* The working build on `_a` is the shift-based runtime public-key
+  loop + lock-state hook (`fastboot oem kaeru-version` reports
+  `kaeru v2.0.0`, fastboot writes are refused with
+  `not allowed in locked state`).
 
 ## Gotchas found during the port
 
