@@ -68,6 +68,12 @@ PC-relative load), and the lock-state getter patterns do not match.
   in `send_root_of_trust_info` reads a runtime global that stays
   above 2 unless `avb_slot_verify` fully succeeds, and making it
   succeed in the kaeru context does not boot.
+* Isolation results: static public-key replacement alone, plus
+  `spoof_lock_state`/`force_green_state`, plus `deviceLocked`/
+  `force_tee_green`, each break boot in the kaeru context (but not
+  in the pure static Route 2 build). The only kaeru build that
+  boots is the runtime public-key loop + lock-state hook, whose
+  attestation stays `UNVERIFIED`.
 
 ## Gotchas found during the port
 
