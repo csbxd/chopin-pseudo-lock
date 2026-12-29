@@ -33,7 +33,7 @@ python3 kaeru/build_kaeru.py \
 |---|---|---|
 | `CONFIG_APP_ADDRESS` | `0x4822C0C4` | `.apps[0].init` (`mt_boot`) at `0x48335608` (ignores `r0`) |
 | `CONFIG_BOOTLOADER_SIZE` | `0x177BB8` | stock `lk` `data_size` (`__bss_start` = `0x48377BB8`) |
-| `CONFIG_BOOTMODE_ADDRESS` | `0x4837CF54` | via GOT `0x48377584` |
+| `CONFIG_BOOTMODE_ADDRESS` | `0x4837A614` | via GOT `0x483779E0` |
 | `CONFIG_INIT_STORAGE_ADDRESS` | `0x48203680` | BL target of `0x48203880` inside `platform_init()` |
 | `CONFIG_INIT_STORAGE_CALLER` | `0x48203880` | BL site in `platform_init()` (`0x48203840`) |
 | `CONFIG_PLATFORM_INIT_CALLER` | `0x48227EB4` | `bl 0x4820013c` (`target_init`) in `bootstrap2()` |
@@ -123,6 +123,11 @@ Hooking `0x48227EB4` (`bl target_init`) avoids all bugs of the earlier
 
 ## Runtime patches in `kaeru/board-chopin.c`
 
+* **Early clock cleanup** (`CONFIG_XIAOMI_CHOPIN_STRIP_CLK_IGNORE_UNUSED`,
+  default `n` in Kconfig, `y` in `chopin_defconfig`) removes each standalone
+  `clk_ignore_unused` argument from the early command line so Linux can run
+  `clk_disable_unused()`. `fastboot getvar kaeru-strip-clk-ignore` returns
+  `1` whenever the option is enabled, even if the argument was absent.
 * **`get_vfy_policy` (`0x4821AF2C`) and `get_dl_policy` (`0x4821AF38`)**:
   patched via `FORCE_RETURN(..., 0)` after verifying their Thumb prologues
   (leaving PWM2 `0x11006090` at `0x4833B5B8` and `g_policy_table` at

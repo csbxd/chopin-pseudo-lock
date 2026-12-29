@@ -2,7 +2,7 @@ diff --git a/board/xiaomi/Kconfig b/board/xiaomi/Kconfig
 index dcc0f08..f8098f4 100644
 --- a/board/xiaomi/Kconfig
 +++ b/board/xiaomi/Kconfig
-@@ -63,3 +63,35 @@ config XIAOMI_LIGHT
+@@ -63,3 +63,43 @@ config XIAOMI_LIGHT
      default n
      help
        Say Y if you want to include support for POCO M4 5G / Redmi 10 5G / Redmi 11 Prime 5G / Redmi Note 11E/11R
@@ -12,6 +12,14 @@ index dcc0f08..f8098f4 100644
 +    default n
 +    help
 +      Say Y if you want to include support for Redmi Note 10 Pro / POCO X3 GT
++
++config XIAOMI_CHOPIN_STRIP_CLK_IGNORE_UNUSED
++    bool "Strip early clk_ignore_unused cmdline argument"
++    depends on XIAOMI_CHOPIN
++    default n
++    help
++      Remove clk_ignore_unused from the early boot command-line buffer
++      so Linux runs clk_disable_unused() to turn off unused clocks.
 +
 +config XIAOMI_CHOPIN_ROUTE2
 +    bool "Enable Route-2 pseudo-lock patches (hardware-verified green TEE attestation)"

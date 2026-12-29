@@ -72,7 +72,7 @@
       "rollback_index_location": 0
     },
     "lk_a_kaeru_wrap.img": {
-      "sha256": "bc45f857254cf1d92fc324191e07513e81ab822f117094fdd04b8750a3008ca1",
+      "sha256": "1055463a29901c15a77de6dda464f3debb343d790496045846aeec12a75ce782",
       "size": 8388608,
       "cert_bypass": "wrap",
       "re_signed_partitions": [
@@ -81,11 +81,11 @@
       "hook_va": "0x48227eb4",
       "stage1_va": "0x48377bb8",
       "stage1_size": 790,
-      "stage2_size": 16628,
+      "stage2_size": 16988,
       "bss_relocated_to": "0x48377ed0"
     },
     "lk_a_kaeru_override.img": {
-      "sha256": "7dee4ef460768a630156d2e734e75981584d882e3e12ef6e1c9eff81ad74be58",
+      "sha256": "b90927854cbccd639193858522e81b024ca6e8b32c9fcc13ef7a59ddf6e667d6",
       "size": 8388608,
       "cert_bypass": "override",
       "re_signed_partitions": [
@@ -94,7 +94,7 @@
       "hook_va": "0x48227eb4",
       "stage1_va": "0x48377bb8",
       "stage1_size": 790,
-      "stage2_size": 16628,
+      "stage2_size": 16988,
       "bss_relocated_to": "0x48377ed0"
     }
   },

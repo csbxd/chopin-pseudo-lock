@@ -77,6 +77,8 @@
 #define GET_HDR_VERSION_ADDR       0x48253E40u
 #define CMDLINE_BUF1_ADDR          0x4837D764u
 #define CMDLINE_BUF2_ADDR          0x4837CF60u
+#define CMDLINE_BUF_SIZE           0x800u
+#define CMDLINE_TAIL_PTR_ADDR      0x4833C4D8u
 
 // Verified boot warning screens:
 // - dm_verity_corruption (0x48268CB8): "Your device is corrupt" 5s halt/off
@@ -216,6 +218,58 @@ static void apply_spoof_patches(void) {
 FASTBOOT_CMD(bldr_spoof, "oem bldr_spoof", cmd_spoof_bootloader_lock, 0);
 #endif
 
+#ifdef CONFIG_XIAOMI_CHOPIN_STRIP_CLK_IGNORE_UNUSED
+static bool cmdline_strip_token(char *buf, size_t cap, char **tail_ptr,
+                                const char *token) {
+    size_t len = 0;
+    while (len < cap && buf[len] != '\0')
+        len++;
+    if (len == cap || token[0] == '\0')
+        return false;
+
+    bool removed = false;
+    for (size_t i = 0; i < len;) {
+        if (buf[i] == ' ' || (i && buf[i - 1] != ' ')) {
+            i++;
+            continue;
+        }
+
+        size_t n = 0;
+        while (i + n < len && token[n] && buf[i + n] == token[n])
+            n++;
+        if (token[n] || (i + n < len && buf[i + n] != ' ')) {
+            i++;
+            continue;
+        }
+
+        // bootargs_init() uses "%s", so keep the next argument's leading space.
+        size_t end = i + n;
+        if (i)
+            i--;
+        else if (buf[end] == ' ')
+            end++;
+
+        size_t cut = end - i;
+        for (size_t j = end; j <= len; j++)
+            buf[j - cut] = buf[j];
+        len -= cut;
+        removed = true;
+    }
+
+    if (removed) {
+        // LK's cmdline_append() (0x48230cc8) overwrites buf[len] with ' ' and
+        // calls strncat(buf + len + 1, ...), relying on zero-filled BSS past
+        // the NUL terminator. Zero the freed tail so later appends stay synced.
+        for (size_t z = len; z < cap; z++)
+            buf[z] = '\0';
+        if (tail_ptr && (uintptr_t)*tail_ptr >= (uintptr_t)buf &&
+            (uintptr_t)*tail_ptr < (uintptr_t)(buf + cap))
+            *tail_ptr = buf + len;
+    }
+    return removed;
+}
+#endif
+
 static uint32_t recovery_cmdline_hook(void) {
 #if defined(CONFIG_RECOVERY_CMDLINE_PATCH)
     handle_recovery_boot();
@@ -241,6 +295,13 @@ static uint32_t recovery_cmdline_hook(void) {
 
 void board_early_init(void) {
     printf("Entering early init for Redmi Note 10 Pro / POCO X3 GT (chopin)\n");
+
+#ifdef CONFIG_XIAOMI_CHOPIN_STRIP_CLK_IGNORE_UNUSED
+    if (cmdline_strip_token((char *)(uintptr_t)CMDLINE_BUF1_ADDR, CMDLINE_BUF_SIZE,
+                            (char **)(uintptr_t)CMDLINE_TAIL_PTR_ADDR,
+                            "clk_ignore_unused"))
+        printf("Stripped clk_ignore_unused from early cmdline\n");
+#endif
 
     if (READ16(GET_VFY_POLICY_ADDR) == 0xB508u &&
         READ16(GET_VFY_POLICY_ADDR + 2u) == 0xF7FFu &&
@@ -346,6 +407,9 @@ void board_late_init(void) {
 #endif
 #ifdef CONFIG_XIAOMI_CHOPIN_ROUTE2
     fastboot_publish("kaeru-route2", "1");
+#endif
+#ifdef CONFIG_XIAOMI_CHOPIN_STRIP_CLK_IGNORE_UNUSED
+    fastboot_publish("kaeru-strip-clk-ignore", "1");
 #endif
     fastboot_publish("kaeru-late-init", "1");
 }
