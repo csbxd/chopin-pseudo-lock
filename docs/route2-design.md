@@ -64,12 +64,18 @@ once. The `cert2` bypass exploits this: after patching, the new digests
 are placed in a forged structure while the original, validly signed
 certificate is kept. Two modes are built:
 
-* **OVERRIDE (primary)** – prepend a `[0]` hash-override block carrying
-  the new digests in front of the untouched original certificate. The
-  2022 preloader's signature check (`0x247de0`) only looks for a `0x30`
-  (SEQUENCE) tag, so it skips the `[0]` block and verifies the original
-  signature, while the hash scan (`0x247ca8`) starts at the `cert2`
-  beginning and hits the forged hashes first.
+* **OVERRIDE (primary)** – prepend a `SEQUENCE { [0] { ... } }`
+  hash-override block (`0x30 0x5A 0xA0 0x58 ...`, 92 bytes) carrying the
+  new digests in front of the untouched original certificate (1049 bytes
+  total). The 2022 preloader's TBS scanner (`0x247de0`) calls
+  `asn1_get_tag(0x30, mode=1)` (enter) then `asn1_get_tag(0x30, mode=2)`
+  (skip full TLV): wrapping `[0]` in `SEQUENCE (0x30)` makes the first
+  call match `0x30` and enter `[0]`, and the second call mismatch on
+  `0xA0 != 0x30` and atomically skip the entire `[0]` block directly to
+  `original_cert2` (whereas a bare `[0]` causes `mode=1` to step into
+  the primitive OID/hash bytes and fail). Meanwhile, the hash scan
+  (`0x247ca8`, `mode=0`) enters both `0x30` and `0xA0` and hits the
+  forged hashes first.
 * **WRAP (fallback)** – wrap the original certificate in a BIT STRING
   and append a re-encoded copy with the new hashes.
 

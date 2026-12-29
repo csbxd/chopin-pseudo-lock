@@ -87,9 +87,17 @@ is not present as a standalone file.)
 
 ## On-device flash results (2026-12-27)
 
-* **OVERRIDE `lk_a`**: flashed, `set_active a`, rebooted — no device
-  appeared; the preloader fell back to `_b` (stock `lk_b`). `lk_a`
-  (hash `f1b45276…`) was written but did not boot.
+* **OVERRIDE `lk_a` (2026-12-27, upstream bare `[0]`)**: flashed,
+  `set_active a`, rebooted — rejected by stock preloader (`0x247de0`
+  `mode=1` stepped into bare `0xA0`'s primitive OID/hash bytes) and fell
+  back to `_b`.
+* **OVERRIDE `lk_a` (2026-12-29, fixed `SEQUENCE { [0] { ... } }`, 1049B)**:
+  flashed `out/lk_a_kaeru_override.img` (`7dee4ef4…be58`) to `lk_a` with
+  stock preloader untouched — booted `_a` on first try into Fastboot
+  (`current-slot=a`, `kaeru-late-init=1`, `kaeru-route2=1`,
+  `kaeru-bcb=ok`, `oem partitions`, `fastboot fetch lk_a` exact match)
+  and Android (`locked`/`green`, full `vbmeta.{hash_alg,size,digest}` in
+  both `/proc/cmdline` and DT, clean `adb reboot` → `bootreason=reboot`).
 * **WRAP `lk_a`**: flashed, booted into `_a` in ~20 s.
   `/proc/cmdline`: `androidboot.vbmeta.device_state=locked`,
   `androidboot.verifiedbootstate=green`, `veritymode=enforcing`.

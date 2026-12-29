@@ -21,7 +21,7 @@ class CertBypassMode(str, Enum):
 
     #: Wrap the signed cert in a BIT STRING, append a copy with new hashes.
     WRAP = 'wrap'
-    #: Prepend a ``[0]`` hash-override block before the untouched signed cert.
+    #: Prepend a ``SEQUENCE { [0] { ... } }`` hash-override block before the untouched signed cert.
     OVERRIDE = 'override'
 
 
@@ -53,8 +53,13 @@ def build_bypass_cert2_override(
     """
     Build a bypassing ``cert2`` using the override strategy.
 
-    Instead of wrapping the signed cert in a BIT STRING, this prepends a ``[0]``
-    block carrying the new hashes in front of the untouched original.
+    Instead of wrapping the signed cert in a BIT STRING, this prepends a
+    ``SEQUENCE { [0] { ... } }`` block carrying the new hashes in front of
+    the untouched original. Wrapping ``[0]`` inside a ``SEQUENCE`` ensures
+    preloaders whose TBS scanner steps into the first ``0x30`` (``mode=1``)
+    and skips on the second mismatch (``mode=2``) atomically skip over the
+    ``[0]`` block rather than desynchronizing inside its primitive OID/hash
+    bytes.
 
     Args:
         original_cert2: The original, validly signed ``cert2`` bytes
@@ -66,6 +71,14 @@ def build_bypass_cert2_override(
     """
     cert = Certificate.from_bytes(original_cert2)
     override = cert.build_hash_override_block(header_hash, image_hash)
+    if override.startswith(b'\xa0'):
+        length = len(override)
+        if length < 0x80:
+            len_bytes = bytes([length])
+        else:
+            body = length.to_bytes((length.bit_length() + 7) // 8, 'big')
+            len_bytes = bytes([0x80 | len(body)]) + body
+        override = b'\x30' + len_bytes + override
     return override + bytes(original_cert2)
 
 

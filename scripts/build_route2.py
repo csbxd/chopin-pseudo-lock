@@ -55,6 +55,10 @@ SINGLE_PATCHES = [
     ("force_green_state", 0x48254250, "1b 68", "00 23"),
     # androidboot.vbmeta.device_state: skip the "unlocked" branch entirely.
     ("spoof_lock_state", 0x482630D6, "3b bb", "00 bf"),
+    # avb_cmdline_extract (0x482687d4): after copying unquoted key=val into
+    # g_cmdline_entries for /firmware/android/vbmeta.*, skip deleting it from
+    # slot_data->cmdline (`cmp r6, r7` -> `b 0x48268b4a` -> idx++; return 0).
+    ("keep_vbmeta_cmdline", 0x48268B80, "be 42", "e3 e7"),
 ]
 
 # (name, pattern, replacement, expected hit count) -- replace ALL hits.

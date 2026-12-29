@@ -2,7 +2,7 @@ diff --git a/board/xiaomi/Kconfig b/board/xiaomi/Kconfig
 index dcc0f08..f8098f4 100644
 --- a/board/xiaomi/Kconfig
 +++ b/board/xiaomi/Kconfig
-@@ -63,3 +63,9 @@ config XIAOMI_LIGHT
+@@ -63,3 +63,35 @@ config XIAOMI_LIGHT
      default n
      help
        Say Y if you want to include support for POCO M4 5G / Redmi 10 5G / Redmi 11 Prime 5G / Redmi Note 11E/11R
@@ -12,6 +12,32 @@ index dcc0f08..f8098f4 100644
 +    default n
 +    help
 +      Say Y if you want to include support for Redmi Note 10 Pro / POCO X3 GT
++
++config XIAOMI_CHOPIN_ROUTE2
++    bool "Enable Route-2 pseudo-lock patches (hardware-verified green TEE attestation)"
++    depends on XIAOMI_CHOPIN && !SPOOF_SUPPORT
++    default n
++    help
++      Apply chopin Route-2 pseudo-lock instruction patches at runtime
++      (force_tee_green, spoof_device_locked, force_green_state,
++      spoof_lock_state) and optionally patch the 256-byte RSA-2048 OEM
++      public-key modulus table at 0x483770C0 when XIAOMI_CHOPIN_OEM_PUBKEY
++      is provided.
++
++      Mutually exclusive with CONFIG_SPOOF_SUPPORT (dynamic
++      `fastboot oem bldr_spoof` lock-state spoofing).
++
++config XIAOMI_CHOPIN_OEM_PUBKEY
++    string "Hex-encoded 256-byte RSA-2048 OEM public-key modulus (optional)"
++    depends on XIAOMI_CHOPIN_ROUTE2
++    default ""
++    help
++      Optional 512-character hex string containing the big-endian 256-byte
++      RSA-2048 modulus of a custom vbmeta signing key. When non-empty,
++      board_early_init() patches the OEM public-key table at 0x483770C0 at
++      runtime so kaeru can run directly on a stock lk_a.img without static
++      pre-patching. Leave empty when injecting into a statically Route-2
++      patched image.
 diff --git a/board/xiaomi/Makefile b/board/xiaomi/Makefile
 index 9f4f050..836a709 100644
 --- a/board/xiaomi/Makefile

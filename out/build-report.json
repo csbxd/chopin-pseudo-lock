@@ -39,11 +39,16 @@
       "bytes": 256,
       "sha256": "c21e0edc533c5bf15a1b79ede089d6fac6dd3c0fa4921b7f5ac20a30114ecf26",
       "first32": "de 68 55 6d 60 96 30 06 9c 08 39 06 d3 ce af 48 23 32 f0 a2 20 d0 3d 4e 15 07 59 b1 56 d3 3f a8"
+    },
+    "keep_vbmeta_cmdline": {
+      "va": "0x48268b80",
+      "from": "be 42",
+      "to": "e3 e7"
     }
   },
   "outputs": {
     "lk_a_patched_override.img": {
-      "sha256": "f1b452760564aa4b4ad9b9b334cf4f05f68253e35dd804ca6e7f97c5e9462ee5",
+      "sha256": "69fe31e5e780c36a85b1aba8d5a3cf6ff082c811d9d031f5e95c29ed2a4fcb78",
       "size": 8388608,
       "cert_bypass": "override",
       "re_signed_partitions": [
@@ -51,7 +56,7 @@
       ]
     },
     "lk_a_patched_wrap.img": {
-      "sha256": "2364547a64e80158a90199b6d9c450d345d975971a8fd84714b80c994eb134bd",
+      "sha256": "899d4e688d391f67b6be9ada263e7ad218093a8e765af070721d6684c187df47",
       "size": 8388608,
       "cert_bypass": "wrap",
       "re_signed_partitions": [
@@ -65,6 +70,32 @@
       "flags": 0,
       "rollback_index": 0,
       "rollback_index_location": 0
+    },
+    "lk_a_kaeru_wrap.img": {
+      "sha256": "bc45f857254cf1d92fc324191e07513e81ab822f117094fdd04b8750a3008ca1",
+      "size": 8388608,
+      "cert_bypass": "wrap",
+      "re_signed_partitions": [
+        "lk"
+      ],
+      "hook_va": "0x48227eb4",
+      "stage1_va": "0x48377bb8",
+      "stage1_size": 790,
+      "stage2_size": 16628,
+      "bss_relocated_to": "0x48377ed0"
+    },
+    "lk_a_kaeru_override.img": {
+      "sha256": "7dee4ef460768a630156d2e734e75981584d882e3e12ef6e1c9eff81ad74be58",
+      "size": 8388608,
+      "cert_bypass": "override",
+      "re_signed_partitions": [
+        "lk"
+      ],
+      "hook_va": "0x48227eb4",
+      "stage1_va": "0x48377bb8",
+      "stage1_size": 790,
+      "stage2_size": 16628,
+      "bss_relocated_to": "0x48377ed0"
     }
   },
   "flash_target": "lk_a + vbmeta_a only (inactive slot, device on _b)"

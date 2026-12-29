@@ -135,14 +135,22 @@ class Certificate:
         self, header_hash: bytes, image_hash: bytes
     ) -> bytes:
         """
-        Build a context-specific ``[0]`` block carrying overriding hashes.
+        Build a ``SEQUENCE { [0] { ... } }`` block carrying overriding hashes.
+
+        Wrapping the context-specific ``[0]`` block inside a ``SEQUENCE``
+        (``0x30``) keeps compatibility with MediaTek preloaders whose TBS
+        scanner uses step-into (``mode=1``) on the first ``0x30`` match and
+        skip-TLV (``mode=2``) on the second ``0x30`` match (e.g. ``chopin``
+        MT6891/MT6893 ``0x247de0``): the first ``0x30`` enters the wrapper
+        and the second ``0x30`` mismatch atomically skips the entire ``[0]``
+        element, landing directly on the untouched original certificate.
 
         Args:
             header_hash: SHA-256 digest to advertise for the partition header
             image_hash: SHA-256 digest to advertise for the partition data
 
         Returns:
-            DER bytes of the ``[0]`` hash-override block
+            DER bytes of the ``SEQUENCE { [0] { ... } }`` hash-override block
         """
         decoded, _ = der_decoder.decode(self.raw)
         header_oid = decoded[0][HEADER_HASH_OID_INDEX]
@@ -155,7 +163,8 @@ class Certificate:
             + der_encoder.encode(BitString(hexValue=bytes(image_hash).hex()))
         )
 
-        return b'\xa0' + _encode_der_length(len(content)) + content
+        inner = b'\xa0' + _encode_der_length(len(content)) + content
+        return b'\x30' + _encode_der_length(len(inner)) + inner
 
     def matches(self, header_hash: bytes, image_hash: bytes) -> bool:
         """

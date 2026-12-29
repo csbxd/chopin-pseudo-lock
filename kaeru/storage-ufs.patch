@@ -1,0 +1,88 @@
+diff --git a/include/lib/blkdev_unaligned.h b/include/lib/blkdev_unaligned.h
+index 24cc4b5..f3e9b11 100644
+--- a/include/lib/blkdev_unaligned.h
++++ b/include/lib/blkdev_unaligned.h
+@@ -12,7 +12,7 @@
+ #ifdef CONFIG_BLKDEV_HAS_BROKEN_UNALIGNED_ACCESS
+ static inline int blkdev_read_unaligned(struct device_t* dev, uint64_t offset, void* buf, size_t size) {
+     uint8_t* dst = buf;
+-    uint8_t block[BLOCK_SIZE];
++    static uint8_t block[BLOCK_SIZE] __attribute__((aligned(64)));
+ 
+     if (!dev || dev->init != 1)
+         return -1;
+@@ -49,7 +49,7 @@ static inline int blkdev_read_unaligned(struct device_t* dev, uint64_t offset, v
+ // not. Callers that care should write whole blocks.
+ static inline int blkdev_write_unaligned(struct device_t* dev, uint64_t offset, const void* buf, size_t size) {
+     const uint8_t* src = buf;
+-    uint8_t block[BLOCK_SIZE];
++    static uint8_t block[BLOCK_SIZE] __attribute__((aligned(64)));
+ 
+     if (!dev || dev->init != 1)
+         return -1;
+diff --git a/include/lib/mt_part.h b/include/lib/mt_part.h
+index 98cf6a3..e4a1c0b 100644
+--- a/include/lib/mt_part.h
++++ b/include/lib/mt_part.h
+@@ -8,10 +8,18 @@
+ #include <stddef.h>
+ #include <stdint.h>
+ 
++#ifdef CONFIG_STORAGE_BLOCK_SIZE
++#define BLOCK_SIZE CONFIG_STORAGE_BLOCK_SIZE
++#else
+ #define BLOCK_SIZE 512
++#endif
+ 
+ #define BOOT0_PART 1
++#ifdef CONFIG_STORAGE_USER_PART
++#define USER_PART  CONFIG_STORAGE_USER_PART
++#else
+ #define USER_PART  8
++#endif
+ 
+ #ifdef CONFIG_USE_PMT_PARTITION
+ 
+diff --git a/include/lib/storage/gpt.h b/include/lib/storage/gpt.h
+index c3f7d22..1d0b7e9 100644
+--- a/include/lib/storage/gpt.h
++++ b/include/lib/storage/gpt.h
+@@ -11,7 +11,11 @@
+ #define GPT_NAME_MAX     36
+ #define GPT_HEADER_LBA   1
+ #define GPT_ENTRY_LBA    2
++#ifdef CONFIG_STORAGE_BLOCK_SIZE
++#define GPT_BLOCK_SIZE   CONFIG_STORAGE_BLOCK_SIZE
++#else
+ #define GPT_BLOCK_SIZE   512
++#endif
+ 
+ #define PARTS_MAX         GPT_MAX_PARTS
+ #define PART_NAME_MAX     GPT_NAME_MAX
+diff --git a/lib/Kconfig b/lib/Kconfig
+index 6a8f1a2..4b72e90 100644
+--- a/lib/Kconfig
++++ b/lib/Kconfig
+@@ -349,6 +349,22 @@ menu "Storage Support"
+     config MT_PART_GET_PARTITION_ADDRESS
+         hex "mt_part_get_partition() address"
+         depends on USE_MT_PART_API
++
++    config STORAGE_BLOCK_SIZE
++        int "Storage logical block size in bytes"
++        depends on USE_MT_PART_API || USE_LEGACY_PARTITION_API || STORAGE_SUPPORT
++        default 512
++        help
++            Logical block size of the storage device (512 for eMMC,
++            4096 for UFS).
++
++    config STORAGE_USER_PART
++        int "Hardware partition/LUN ID for the user area"
++        depends on USE_MT_PART_API || USE_LEGACY_PARTITION_API || STORAGE_SUPPORT
++        default 8
++        help
++            MediaTek hardware partition / LUN ID passed to dev->read() and
++            dev->write() for the user data area (8 for eMMC, 3 for UFS).
+ endmenu
+ 
+ menu "Memory and Address Mapping"

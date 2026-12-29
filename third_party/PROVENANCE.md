@@ -8,3 +8,11 @@
 
 `liblk` and `lkpatcher` are GPL-3.0-or-later (Roger Ortiz). Only the
 parts actually used here were copied; `__pycache__` is excluded.
+
+Local fix applied on top of upstream vendored copies:
+* `liblk/structures/certificate.py` (`build_hash_override_block`) and
+  `cert_bypass.py` (`build_bypass_cert2_override`): wrap the `[0]` (`0xA0`)
+  hash-override block inside a DER `SEQUENCE` (`0x30`) so MTK preloaders
+  whose TBS scanner uses `mode=1` then `mode=2` (such as `chopin`
+  MT6891/MT6893 `0x247de0`) atomically skip the override block instead of
+  desynchronizing inside its primitive OID/hash bytes.
